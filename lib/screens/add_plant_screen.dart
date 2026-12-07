@@ -1,9 +1,10 @@
 
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 
-import '../services/plant_image_storage_service.dart';
 import '../providers/my_plant_provider.dart';
 import '../models/my_plant_model.dart';
 import '../models/plant_api_model.dart';
@@ -32,6 +33,8 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
   late TextEditingController _notesController;
 
   late String _healthStatus;
+  File? _selectedImage;
+  final ImagePicker _picker = ImagePicker();
 
   bool _isLoading = false;
 
@@ -91,8 +94,30 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    final picked = await _picker.pickImage(
+      source: source,
+      imageQuality: 85,
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedImage = File(picked.path);
+      });
+    }
+  }
+
   Future<void> _savePlant() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (_selectedImage == null && _imageController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan pilih foto tanaman terlebih dahulu'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -104,14 +129,28 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     );
 
     try {
-      // Simpan gambar ke Supabase Storage agar URL tidak kedaluwarsa.
-      final permanentImageUrl = await PlantImageStorageService()
-          .uploadFromUrl(
-        _imageController.text.trim(),
-        plantId: widget.plant?.plantId ??
-            widget.catalogPlant?.id ??
-            0,
-      );
+      String finalImageUrl = _imageController.text.trim();
+      if (_selectedImage != null) {
+        final uploadedUrl = await provider.uploadPlantImage(_selectedImage!);
+        if (uploadedUrl == null) {
+          if (!mounted) return;
+          setState(() {
+            _isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                provider.errorMessage.isNotEmpty
+                    ? provider.errorMessage
+                    : 'Gagal mengunggah foto tanaman',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+        finalImageUrl = uploadedUrl;
+      }
 
       final newPlant = MyPlantModel(
         id: widget.plant?.id,
@@ -124,7 +163,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
         plantName: _nameController.text.trim(),
         waterSchedule: _scheduleController.text.trim(),
         lastWateredDate: _lastWateredController.text.trim(),
-        imageUrl: permanentImageUrl,
+        imageUrl: finalImageUrl,
         healthStatus: _healthStatus,
         notes: _notesController.text.trim(),
       );
@@ -259,16 +298,98 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
 
                     const SizedBox(height: 16),
 
-                    TextFormField(
-                      controller: _imageController,
-                      decoration: _inputDecoration(
-                        'URL Gambar Tanaman',
-                        Icons.image_outlined,
-                      ),
-                      validator: (value) =>
-                          value == null || value.isEmpty
-                              ? 'URL gambar tidak boleh kosong'
-                              : null,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 180,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _selectedImage != null
+                              ? Image.file(
+                                  _selectedImage!,
+                                  fit: BoxFit.cover,
+                                )
+                              : (_imageController.text.trim().isNotEmpty
+                                  ? Image.network(
+                                      _imageController.text.trim(),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => const Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          size: 42,
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                      ),
+                                    )
+                                  : const Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.add_photo_alternate_outlined,
+                                          size: 42,
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                        SizedBox(height: 8),
+                                        Text(
+                                          'Belum ada foto dipilih',
+                                          style: TextStyle(
+                                            color: Color(0xFF64748B),
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    )),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => _pickImage(ImageSource.camera),
+                                icon: const Icon(Icons.camera_alt_outlined),
+                                label: const Text('Kamera'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF4CAF50),
+                                  side: const BorderSide(
+                                    color: Color(0xFF4CAF50),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => _pickImage(ImageSource.gallery),
+                                icon: const Icon(Icons.photo_library_outlined),
+                                label: const Text('Galeri'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF4CAF50),
+                                  side: const BorderSide(
+                                    color: Color(0xFF4CAF50),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
 
                     const SizedBox(height: 16),

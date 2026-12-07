@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/watering_history_model.dart';
 import '../repositories/watering_history_repository.dart';
@@ -21,7 +23,6 @@ class WateringHistoryProvider extends ChangeNotifier {
 
   String? get errorMessage => _errorMessage;
 
-  // Mengambil riwayat penyiraman berdasarkan ID tanaman.
   Future<void> fetchHistory(String plantId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -37,20 +38,34 @@ class WateringHistoryProvider extends ChangeNotifier {
     }
   }
 
-  // Menambahkan riwayat penyiraman baru.
   Future<bool> addWateringHistory({
     required String plantId,
+    String activityType = 'Penyiraman',
     String? notes,
+    File? photoFile,
   }) async {
     _isSaving = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      String? photoUrl;
+
+      if (photoFile != null && userId != null) {
+        photoUrl = await _repository.uploadCarePhoto(
+          photoFile,
+          userId: userId,
+        );
+      }
+
       final history = WateringHistoryModel(
         plantId: plantId,
+        userId: userId,
+        activityType: activityType,
         wateredAt: DateTime.now(),
         notes: notes,
+        photoUrl: photoUrl,
       );
 
       await _repository.addWateringHistory(history);
@@ -67,7 +82,6 @@ class WateringHistoryProvider extends ChangeNotifier {
     }
   }
 
-  // Menghapus satu riwayat penyiraman.
   Future<bool> deleteWateringHistory({
     required String id,
     required String plantId,
@@ -88,7 +102,6 @@ class WateringHistoryProvider extends ChangeNotifier {
     }
   }
 
-  // Membersihkan data ketika berpindah tanaman.
   void clearHistory() {
     _histories = [];
     _errorMessage = null;

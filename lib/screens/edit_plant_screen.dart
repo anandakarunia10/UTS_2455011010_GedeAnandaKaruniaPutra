@@ -1,5 +1,7 @@
 
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/my_plant_model.dart';
@@ -24,6 +26,8 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
   late TextEditingController _notesController;
 
   late String _healthStatus;
+  File? _selectedImage;
+  final ImagePicker _picker = ImagePicker();
 
   bool _isSubmitting = false;
 
@@ -62,6 +66,18 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    final picked = await _picker.pickImage(
+      source: source,
+      imageQuality: 85,
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedImage = File(picked.path);
+      });
+    }
+  }
+
   Future<void> _submitEdit() async {
     if (!_formKey.currentState!.validate() ||
         widget.plant.id == null) {
@@ -72,18 +88,40 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       _isSubmitting = true;
     });
 
-    final updates = {
-      'water_schedule': _scheduleController.text.trim(),
-      'notes': _notesController.text.trim(),
-      'health_status': _healthStatus,
-    };
-
     final provider = Provider.of<MyPlantProvider>(
       context,
       listen: false,
     );
 
+    final updates = <String, dynamic>{
+      'water_schedule': _scheduleController.text.trim(),
+      'notes': _notesController.text.trim(),
+      'health_status': _healthStatus,
+    };
+
     try {
+      if (_selectedImage != null) {
+        final uploadedUrl = await provider.uploadPlantImage(_selectedImage!);
+        if (uploadedUrl == null) {
+          if (!mounted) return;
+          setState(() {
+            _isSubmitting = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                provider.errorMessage.isNotEmpty
+                    ? provider.errorMessage
+                    : 'Gagal mengunggah foto tanaman',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+        updates['image_url'] = uploadedUrl;
+      }
+
       final success = await provider.updatePlant(
         widget.plant.id!,
         updates,
@@ -232,6 +270,81 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                         fontWeight: FontWeight.bold,
                         color: textDark,
                       ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    Container(
+                      height: 170,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _selectedImage != null
+                          ? Image.file(
+                              _selectedImage!,
+                              fit: BoxFit.cover,
+                            )
+                          : (widget.plant.imageUrl.isNotEmpty
+                              ? Image.network(
+                                  widget.plant.imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Center(
+                                    child: Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 40,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                )
+                              : const Center(
+                                  child: Icon(
+                                    Icons.eco_outlined,
+                                    size: 40,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                )),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _pickImage(ImageSource.camera),
+                            icon: const Icon(Icons.camera_alt_outlined),
+                            label: const Text('Kamera'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: primaryGreen,
+                              side: const BorderSide(color: primaryGreen),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _pickImage(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: const Text('Galeri'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: primaryGreen,
+                              side: const BorderSide(color: primaryGreen),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
 
                     const SizedBox(height: 20),

@@ -10,6 +10,7 @@ import 'providers/plant_provider.dart';
 import 'providers/watering_history_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,8 @@ Future<void> main() async {
     url: 'https://mxyikufyxlubldtrddbt.supabase.co',
     publishableKey: 'sb_publishable_zpAf7607-RPzjESnUxWdOQ_SzFYPrlk',
   );
+
+  await NotificationService().init();
 
   runApp(const MyApp());
 }
