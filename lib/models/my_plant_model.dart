@@ -1,7 +1,6 @@
-// Data model for local garden stored in Supabase
 class MyPlantModel {
   final String? id;
-  final String studentId;
+  final String userId;
   final int plantId;
   final String plantName;
   final String waterSchedule;
@@ -12,7 +11,7 @@ class MyPlantModel {
 
   MyPlantModel({
     this.id,
-    required this.studentId,
+    required this.userId,
     required this.plantId,
     required this.plantName,
     required this.waterSchedule,
@@ -25,7 +24,7 @@ class MyPlantModel {
   factory MyPlantModel.fromJson(Map<String, dynamic> json) {
     return MyPlantModel(
       id: json['id']?.toString(),
-      studentId: json['student_id'] ?? '',
+      userId: json['user_id'] ?? '',
       plantId: json['plant_id'] ?? 0,
       plantName: json['plant_name'] ?? '',
       waterSchedule: json['water_schedule'] ?? '2 Hari sekali',
@@ -38,7 +37,7 @@ class MyPlantModel {
 
   Map<String, dynamic> toJson() {
     return {
-      'student_id': studentId,
+      'user_id': userId,
       'plant_id': plantId,
       'plant_name': plantName,
       'water_schedule': waterSchedule,

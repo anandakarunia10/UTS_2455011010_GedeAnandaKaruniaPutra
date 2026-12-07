@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../services/plant_image_storage_service.dart';
@@ -114,7 +115,9 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
 
       final newPlant = MyPlantModel(
         id: widget.plant?.id,
-        studentId: widget.plant?.studentId ?? '2455011010',
+        userId: widget.plant?.userId ??
+            Supabase.instance.client.auth.currentUser?.id ??
+            '',
         plantId: widget.plant?.plantId ??
             widget.catalogPlant?.id ??
             0,

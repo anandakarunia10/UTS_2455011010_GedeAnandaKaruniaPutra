@@ -6,6 +6,7 @@ import '../models/my_plant_model.dart';
 import '../providers/my_plant_provider.dart';
 import 'my_garden_screen.dart';
 import 'plant_list_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
     DashboardView(),
     PlantListScreen(),
     MyGardenScreen(),
+    ProfileScreen(),
   ];
 
   @override
@@ -86,6 +88,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     2,
                     Icons.local_florist_rounded,
                     'Kebunku',
+                    primaryGreen,
+                  ),
+                  _buildNavItem(
+                    3,
+                    Icons.person_rounded,
+                    'Profil',
                     primaryGreen,
                   ),
                 ],

@@ -4,8 +4,8 @@ import '../services/supabase_service.dart';
 class MyPlantRepository {
   final SupabaseService _supabaseService = SupabaseService();
 
-  Future<List<MyPlantModel>> getMyPlants(String studentId) async {
-    return await _supabaseService.getMyPlants(studentId);
+  Future<List<MyPlantModel>> getMyPlants(String userId) async {
+    return await _supabaseService.getMyPlants(userId);
   }
 
   Future<void> addPlant(MyPlantModel plant) async {

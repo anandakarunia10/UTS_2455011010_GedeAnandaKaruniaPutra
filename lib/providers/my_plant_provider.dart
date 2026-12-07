@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/my_plant_model.dart';
 import '../repositories/my_plant_repository.dart';
 
 class MyPlantProvider with ChangeNotifier {
   final MyPlantRepository _repository = MyPlantRepository();
-  final String _studentId = '2455011010'; // NIM Anda
+
+  String? get _userId => Supabase.instance.client.auth.currentUser?.id;
 
   List<MyPlantModel> _myPlants = [];
   bool _isLoading = false;
@@ -19,8 +21,16 @@ class MyPlantProvider with ChangeNotifier {
     _errorMessage = '';
     notifyListeners();
 
+    final userId = _userId;
+    if (userId == null) {
+      _myPlants = [];
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+
     try {
-      _myPlants = await _repository.getMyPlants(_studentId);
+      _myPlants = await _repository.getMyPlants(userId);
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {

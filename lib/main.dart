@@ -4,10 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'providers/auth_provider.dart';
 import 'providers/my_plant_provider.dart';
 import 'providers/plant_provider.dart';
 import 'providers/watering_history_provider.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +32,7 @@ class MyApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => PlantProvider()),
         ChangeNotifierProvider(create: (_) => MyPlantProvider()),
         ChangeNotifierProvider(
@@ -61,7 +64,13 @@ class MyApp extends StatelessWidget {
             ),
           ),
         ),
-        home: const HomeScreen(),
+        home: Consumer<AuthProvider>(
+          builder: (context, auth, _) {
+            return auth.isAuthenticated
+                ? const HomeScreen()
+                : const LoginScreen();
+          },
+        ),
       ),
     );
   }

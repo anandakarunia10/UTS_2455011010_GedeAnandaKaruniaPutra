@@ -5,12 +5,11 @@ class SupabaseService {
   final SupabaseClient _client = Supabase.instance.client;
   static const String _tableName = 'my_plants';
 
-  // 1. READ Data (GET)
-  Future<List<MyPlantModel>> getMyPlants(String studentId) async {
+  Future<List<MyPlantModel>> getMyPlants(String userId) async {
     final response = await _client
         .from(_tableName)
         .select()
-        .eq('student_id', studentId)
+        .eq('user_id', userId)
         .order('created_at', ascending: false);
 
     return (response as List)
