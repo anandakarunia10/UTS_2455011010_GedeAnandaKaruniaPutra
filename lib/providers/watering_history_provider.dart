@@ -24,9 +24,15 @@ class WateringHistoryProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   Future<void> fetchHistory(String plantId) async {
-    _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    final cached = await _repository.getCachedWateringHistory(plantId);
+    if (cached.isNotEmpty) {
+      _histories = cached;
+      notifyListeners();
+    } else {
+      _isLoading = true;
+      notifyListeners();
+    }
 
     try {
       _histories = await _repository.getWateringHistory(plantId);
@@ -89,7 +95,7 @@ class WateringHistoryProvider extends ChangeNotifier {
     _errorMessage = null;
 
     try {
-      await _repository.deleteWateringHistory(id);
+      await _repository.deleteWateringHistory(id, plantId: plantId);
 
       _histories = await _repository.getWateringHistory(plantId);
 

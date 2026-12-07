@@ -44,7 +44,85 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 80.0),
-            child: _screens[_selectedIndex],
+            child: Column(
+              children: [
+                Consumer<MyPlantProvider>(
+                  builder: (context, plantProvider, _) {
+                    if (!plantProvider.isOffline &&
+                        plantProvider.pendingSyncCount == 0) {
+                      return const SizedBox.shrink();
+                    }
+
+                    final isOffline = plantProvider.isOffline;
+                    final pending = plantProvider.pendingSyncCount;
+
+                    return SafeArea(
+                      bottom: false,
+                      child: Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isOffline
+                              ? Colors.orange.shade50
+                              : Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isOffline
+                                ? Colors.orange.shade200
+                                : Colors.blue.shade200,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isOffline
+                                  ? Icons.cloud_off_rounded
+                                  : Icons.sync_rounded,
+                              size: 16,
+                              color: isOffline
+                                  ? Colors.orange.shade800
+                                  : Colors.blue.shade800,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isOffline
+                                    ? 'Mode Offline${pending > 0 ? ' • $pending perubahan tertunda' : ''}'
+                                    : 'Menyinkronkan $pending perubahan...',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: isOffline
+                                      ? Colors.orange.shade900
+                                      : Colors.blue.shade900,
+                                ),
+                              ),
+                            ),
+                            if (!isOffline && pending > 0)
+                              GestureDetector(
+                                onTap: () => plantProvider.syncPending(),
+                                child: Text(
+                                  'Sinkronkan',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.blue.shade800,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                Expanded(child: _screens[_selectedIndex]),
+              ],
+            ),
           ),
 
           // Floating Modern Bottom Navigation Bar
